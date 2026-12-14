@@ -1,0 +1,244 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'musamdpu@gmail.com' ||
+        request.auth.token.email == 'Musamdpu@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // ------------------------------------------------------------------
+    function isValidQuoteRequest(data) {
+      return data.keys().hasAll([
+        'clientUid',
+        'clientName',
+        'clientEmail',
+        'serviceCategory',
+        'timelineEstimate',
+        'maintenanceRequested',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'clientUid',
+        'clientName',
+        'clientEmail',
+        'serviceCategory',
+        'timelineEstimate',
+        'maintenanceRequested',
+        'message',
+        'status',
+        'quotedAmountZar',
+        'founderNotes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.clientUid)
+      && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120
+      && data.clientEmail is string && data.clientEmail.size() >= 5 && data.clientEmail.size() <= 160
+      && data.clientEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+      && data.serviceCategory is string && data.serviceCategory.size() <= 32
+      && data.serviceCategory in ['web', 'ui', 'db', 'it', 'multimedia', 'consulting']
+      && data.timelineEstimate is string && data.timelineEstimate.size() >= 1 && data.timelineEstimate.size() <= 64
+      && data.maintenanceRequested is bool
+      && data.message is string && data.message.size() >= 10 && data.message.size() <= 3000
+      && data.status is string && data.status.size() <= 24
+      && data.status in ['new', 'scoping', 'quoted', 'in_progress', 'completed', 'archived']
+      && (!data.keys().hasAny(['quotedAmountZar']) || (data.quotedAmountZar is string && data.quotedAmountZar.size() <= 80))
+      && (!data.keys().hasAny(['founderNotes']) || (data.founderNotes is string && data.founderNotes.size() <= 2000))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioProject(data) {
+      return data.keys().hasAll([
+        'title',
+        'category',
+        'subtitle',
+        'summary',
+        'liveUrl',
+        'imageUrl',
+        'deliverables',
+        'sortOrder',
+        'featured',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title',
+        'category',
+        'subtitle',
+        'summary',
+        'liveUrl',
+        'imageUrl',
+        'deliverables',
+        'sortOrder',
+        'featured',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+      && data.category is string && data.category.size() <= 40
+      && data.category in ['Web Apps', 'Branding', 'Ecosystem', 'IT Systems']
+      && data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 100
+      && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600
+      && data.liveUrl is string && data.liveUrl.size() <= 300
+      && (data.liveUrl == '' || (data.liveUrl.size() >= 8 && data.liveUrl.matches('^https?://.+')))
+      && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 300
+      && data.deliverables is list && data.deliverables.size() >= 1 && data.deliverables.size() <= 6
+      && data.deliverables[0] is string && data.deliverables[0].size() <= 60
+      && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100
+      && data.featured is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+      && data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: quoteRequests
+    // ------------------------------------------------------------------
+    match /quoteRequests/{requestId} {
+      allow get: if isValidId(requestId) && isVerified() && (
+        existing().clientUid == request.auth.uid || isAdmin()
+      );
+
+      allow list: if isVerified() && (
+        resource.data.clientUid == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isValidId(requestId)
+        && isVerified()
+        && isValidQuoteRequest(incoming())
+        && incoming().clientUid == request.auth.uid
+        && incoming().status == 'new'
+        && !incoming().keys().hasAny(['quotedAmountZar', 'founderNotes'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(requestId)
+        && isVerified()
+        && isValidQuoteRequest(incoming())
+        && incoming().clientUid == existing().clientUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin / Founder scoping, quoting, and status transitions
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'quotedAmountZar',
+              'founderNotes',
+              'timelineEstimate',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Client updating their open inquiry message/service before terminal lock
+          (
+            existing().clientUid == request.auth.uid &&
+            existing().status in ['new', 'scoping'] &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'clientName',
+              'serviceCategory',
+              'timelineEstimate',
+              'maintenanceRequested',
+              'message',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: portfolioProjects (Public showcase, admin-managed)
+    // ------------------------------------------------------------------
+    match /portfolioProjects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+
+      allow create: if isValidId(projectId)
+        && isAdmin()
+        && isValidPortfolioProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(projectId)
+        && isAdmin()
+        && isValidPortfolioProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'subtitle',
+          'summary',
+          'liveUrl',
+          'imageUrl',
+          'deliverables',
+          'sortOrder',
+          'featured',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: admins
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdminMember(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

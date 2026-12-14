@@ -1,11 +1,33 @@
-<div align="center">
+# Skyframe Studios
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Official portfolio, interactive project scoping planner, and quote enquiry website for **Skyframe Studios** (Mpumalanga, South Africa · Est '26).
 
-  <h1>Built with AI Studio</h2>
+Live site: [skyframe-studios.netlify.app](https://skyframe-studios.netlify.app)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Stack
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
+- **Motion & Scroll:** GSAP (ScrollTrigger + custom pointer cursor) and Lenis smooth scroll
+- **Enquiries & Hosting:** Formspree quote endpoint and Netlify SPA config (`netlify.toml`)
 
-</div>
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+## Build & Lint
+
+```bash
+npm run lint
+npm run build
+```
+
+## Project Structure
+
+- `src/App.tsx` — Root application shell with Lenis smooth scroll and GSAP ScrollTrigger orchestration
+- `src/data/studioData.ts` — Core services, featured portfolio projects (`Enactus HUB`, `TAG ME`, `TMX Studio`, `Musa Mdaka Portfolio`), and timeline estimator
+- `src/components/` — Modular sections (`Navbar`, `HeroSection`, `AboutAndBrandSection`, `ServicesAndPricingSection`, `PortfolioSection`, `ContactSection`, `Footer`, `CustomCursor`)
+- `public/assets/aistudio/` — Studio marks and project showcase assets
+- `netlify.toml` — Netlify build (`npm run build` -> `dist`) and SPA routing config

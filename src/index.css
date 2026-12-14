@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #111215;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes skyframe-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes skyframe-float {
+  0%, 100% {
+    transform: translate3d(-50%, -50%, 0) translateY(0px);
+  }
+  50% {
+    transform: translate3d(-50%, -50%, 0) translateY(-14px);
+  }
+}
+
+@keyframes red-dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(198, 40, 40, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(198, 40, 40, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(198, 40, 40, 0);
+  }
+}
+
+.animate-skyframe-marquee {
+  animation: skyframe-marquee 32s linear infinite;
+}
+
+.animate-skyframe-float {
+  animation: skyframe-float 7s ease-in-out infinite;
+}
+
+.animate-red-dot-pulse {
+  animation: red-dot-pulse 2.2s ease-out infinite;
+}
+
+/* Custom pointer cursor guide on mouse devices only */
+.skyframe-cursor-dot,
+.skyframe-cursor-ring {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skyframe-cursor-dot,
+  .skyframe-cursor-ring {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    border-radius: 9999px;
+    transform: translate3d(-50%, -50%, 0);
+  }
+
+  .skyframe-cursor-dot {
+    width: 7px;
+    height: 7px;
+    background-color: #c62828;
+  }
+
+  .skyframe-cursor-ring {
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid rgba(198, 40, 40, 0.38);
+    background-color: rgba(198, 40, 40, 0.02);
+    transition:
+      width 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+      height 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  body.skyframe-cursor-hover .skyframe-cursor-ring {
+    width: 56px;
+    height: 56px;
+    border-color: #c62828;
+    background-color: rgba(198, 40, 40, 0.07);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-skyframe-marquee,
+  .animate-skyframe-float,
+  .animate-red-dot-pulse {
+    animation: none;
+  }
+  .skyframe-cursor-dot,
+  .skyframe-cursor-ring {
+    display: none !important;
+  }
+}
