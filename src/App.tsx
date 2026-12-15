@@ -11,20 +11,14 @@ import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { PortfolioSection } from './components/PortfolioSection';
 import { ServicesAndPricingSection } from './components/ServicesAndPricingSection';
-import type { ScopeConfig, ServiceCode } from './types/studio';
+import type { ServiceCode } from './types/studio';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
-  const [scope, setScope] = useState<ScopeConfig>({
-    serviceCategory: 'web',
-    complexity: 'custom',
-    needsDatabaseOrAuth: false,
-    maintenanceRequested: false,
-  });
-
   const [prefillService, setPrefillService] = useState<ServiceCode>('web');
   const [prefillTimeline, setPrefillTimeline] = useState<string>('2–3 weeks');
+  const [prefillMaintenance, setPrefillMaintenance] = useState<boolean>(false);
   const [prefillBrief, setPrefillBrief] = useState<string>('');
 
   useEffect(() => {
@@ -84,7 +78,7 @@ export default function App() {
     };
   }, []);
 
-  const handleApplyScopeToContact = (
+  const handleSelectService = (
     service: ServiceCode,
     timeline: string,
     brief: string
@@ -103,15 +97,15 @@ export default function App() {
           <HeroSection />
           <AboutAndBrandSection />
           <ServicesAndPricingSection
-            scope={scope}
-            onChangeScope={setScope}
-            onApplyScopeToContact={handleApplyScopeToContact}
+            selectedService={prefillService}
+            onSelectService={handleSelectService}
+            onSelectPricingPlan={setPrefillMaintenance}
           />
           <PortfolioSection />
           <ContactSection
             prefillService={prefillService}
             prefillTimeline={prefillTimeline}
-            prefillMaintenance={scope.maintenanceRequested}
+            prefillMaintenance={prefillMaintenance}
             prefillBrief={prefillBrief}
           />
         </main>

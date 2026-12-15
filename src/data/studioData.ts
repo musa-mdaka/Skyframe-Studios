@@ -101,7 +101,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     subtitle: 'Social Entrepreneurship Hub',
     summary:
       'Centralized student entrepreneurship and community-impact platform designed to coordinate Enactus projects, team workflows, venture tracking, and campus collaboration.',
-    liveUrl: '',
+    liveUrl: 'https://enactus-hub.netlify.app/',
     imageUrl: '/assets/aistudio/favicon_fc3f19f7.jpeg',
     deliverables: ['Platform Architecture', 'Venture & Team Hub', 'Responsive Web App'],
     sortOrder: 1,

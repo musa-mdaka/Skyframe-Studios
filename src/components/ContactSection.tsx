@@ -10,7 +10,7 @@ interface ContactSectionProps {
   prefillBrief: string;
 }
 
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xnpadaql';
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mzeggnnp';
 
 export function ContactSection({
   prefillService,
